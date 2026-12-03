@@ -276,8 +276,16 @@
           body: imageFile
         });
         if (!response.ok) {
-          const error = await response.json();
-          throw new Error(error.error || "The image could not be rendered.");
+          const contentType = response.headers.get("Content-Type") || "";
+          let message = "The image could not be rendered.";
+          if (contentType.includes("application/json")) {
+            const error = await response.json();
+            message = error.error || message;
+          } else {
+            const error = await response.text();
+            if (error) message = error;
+          }
+          throw new Error(message);
         }
         const gif = await response.blob();
         if (resultUrl) URL.revokeObjectURL(resultUrl);
