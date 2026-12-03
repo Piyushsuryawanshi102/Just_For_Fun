@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08090d">
+  <title>Cinematic Image - Photo to ASCII animation</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #08090d;
+      color: #f2f4f8;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 50% 0, rgba(46, 103, 148, .2), transparent 44rem),
+        #08090d;
+    }
+
+    main {
+      width: min(100% - 32px, 920px);
+      margin: 0 auto;
+      padding: 72px 0 56px;
+    }
+
+    .eyebrow {
+      color: #8bdcff;
+      font-size: .75rem;
+      font-weight: 700;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      max-width: 700px;
+      margin: 16px 0;
+      font-size: clamp(2.5rem, 8vw, 5rem);
+      line-height: .98;
+      letter-spacing: -.065em;
+    }
+
+    .intro {
+      max-width: 620px;
+      color: #a7afbd;
+      font-size: 1.08rem;
+      line-height: 1.7;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(220px, .75fr);
+      gap: 20px;
+      margin-top: 40px;
+    }
+
+    .panel {
+      min-width: 0;
+      padding: 22px;
+      border: 1px solid #252b35;
+      border-radius: 20px;
+      background: rgba(15, 18, 24, .88);
+    }
+
+    .dropzone {
+      display: grid;
+      min-height: 280px;
+      place-items: center;
+      overflow: hidden;
+      border: 1px dashed #465366;
+      border-radius: 14px;
+      background: #0b0e14;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color .2s, background .2s;
+    }
+
+    .dropzone:hover, .dropzone.dragging {
+      border-color: #75d8ff;
+      background: #0d151e;
+    }
+
+    .dropzone img {
+      display: none;
+      width: 100%;
+      max-height: 390px;
+      object-fit: contain;
+    }
+
+    .dropzone.has-image img { display: block; }
+    .dropzone.has-image .upload-prompt { display: none; }
+
+    .upload-prompt { padding: 28px; color: #a7afbd; }
+    .upload-icon { display: block; margin-bottom: 12px; color: #8bdcff; font-size: 2rem; }
+    .upload-prompt strong { display: block; margin-bottom: 8px; color: #f2f4f8; }
+    .upload-prompt small { line-height: 1.6; }
+    input[type="file"] { display: none; }
+
+    .selected-file {
+      min-height: 22px;
+      margin: 12px 0 18px;
+      overflow-wrap: anywhere;
+      color: #8993a2;
+      font-size: .85rem;
+    }
+
+    button, .download {
+      display: inline-flex;
+      min-height: 46px;
+      align-items: center;
+      justify-content: center;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 11px;
+      background: #8bdcff;
+      color: #071018;
+      font: inherit;
+      font-weight: 750;
+      text-decoration: none;
+      cursor: pointer;
+      transition: opacity .2s, transform .2s;
+    }
+
+    button:hover:not(:disabled), .download:hover { transform: translateY(-1px); }
+    button:disabled { cursor: not-allowed; opacity: .48; }
+
+    .result-frame {
+      display: grid;
+      min-height: 280px;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid #252b35;
+      border-radius: 14px;
+      background:
+        radial-gradient(ellipse at center, rgba(35, 57, 78, .35), transparent 65%),
+        #08090d;
+    }
+
+    .result-frame img {
+      display: none;
+      width: 100%;
+      height: 100%;
+      max-height: 420px;
+      object-fit: contain;
+    }
+
+    .result-frame.has-result img { display: block; }
+    .result-placeholder { max-width: 210px; padding: 24px; color: #8993a2; text-align: center; line-height: 1.6; }
+    .result-frame.has-result .result-placeholder { display: none; }
+    .result-title { margin: 0 0 14px; font-size: 1rem; }
+    .result-caption { min-height: 44px; margin: 14px 0; color: #a7afbd; font-size: .9rem; line-height: 1.5; }
+    .download { display: none; width: 100%; }
+    .download.visible { display: inline-flex; }
+    .status { margin-top: 16px; color: #a7afbd; font-size: .9rem; }
+    .status.error { color: #ff9a9a; }
+
+    footer {
+      margin-top: 28px;
+      color: #697382;
+      font-size: .82rem;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 680px) {
+      main { padding-top: 48px; }
+      .workspace { grid-template-columns: 1fr; }
+      .dropzone, .result-frame { min-height: 230px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">Cinematic Image Studio</div>
+    <h1>A photo, rebuilt in light.</h1>
+    <p class="intro">Upload a PNG or JPEG and turn it into a looping 3D ASCII and falling-snow animation. Your image is rendered on the server and is not saved after the preview is made.</p>
+
+    <section class="workspace" aria-label="Image animation generator">
+      <div class="panel">
+        <label class="dropzone" id="dropzone" for="image-input">
+          <span class="upload-prompt">
+            <span class="upload-icon" aria-hidden="true">＋</span>
+            <strong>Choose or drop an image</strong>
+            <small>PNG or JPEG · up to 3 MB</small>
+          </span>
+          <img id="source-preview" alt="Selected image preview">
+        </label>
+        <input id="image-input" type="file" accept="image/png,image/jpeg">
+        <div class="selected-file" id="selected-file">No image selected</div>
+        <button id="render-button" type="button" disabled>Generate animation</button>
+        <div class="status" id="status" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="panel">
+        <h2 class="result-title">Your animation</h2>
+        <div class="result-frame" id="result-frame">
+          <div class="result-placeholder">Your animated preview will appear here.</div>
+          <img id="result" alt="Generated looping ASCII animation">
+        </div>
+        <p class="result-caption">A compact animated preview is generated from your upload.</p>
+        <a class="download" id="download" download="cinematic-animation.gif">Download GIF</a>
+      </div>
+    </section>
+
+    <footer>For best results, use a clear image with a distinct subject. The command-line renderer is still available with <code>python main.py --help</code>.</footer>
+  </main>
+
+  <script>
+    const imageInput = document.getElementById("image-input");
+    const dropzone = document.getElementById("dropzone");
+    const sourcePreview = document.getElementById("source-preview");
+    const selectedFile = document.getElementById("selected-file");
+    const renderButton = document.getElementById("render-button");
+    const status = document.getElementById("status");
+    const result = document.getElementById("result");
+    const resultFrame = document.getElementById("result-frame");
+    const download = document.getElementById("download");
+    let imageFile = null;
+    let sourceUrl = null;
+    let resultUrl = null;
+
+    function selectImage(file) {
+      if (!file) return;
+      if (!["image/png", "image/jpeg"].includes(file.type)) {
+        status.textContent = "Please choose a PNG or JPEG image.";
+        status.className = "status error";
+        return;
+      }
+      if (file.size > 3 * 1024 * 1024) {
+        status.textContent = "The image must be 3 MB or smaller.";
+        status.className = "status error";
+        return;
+      }
+      imageFile = file;
+      if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+      sourceUrl = URL.createObjectURL(file);
+      sourcePreview.src = sourceUrl;
+      dropzone.classList.add("has-image");
+      selectedFile.textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} MB`;
+      renderButton.disabled = false;
+      status.textContent = "";
+      status.className = "status";
+    }
+
+    imageInput.addEventListener("change", () => selectImage(imageInput.files[0]));
+    for (const eventName of ["dragenter", "dragover"]) {
+      dropzone.addEventListener(eventName, event => {
+        event.preventDefault();
+        dropzone.classList.add("dragging");
+      });
+    }
+    for (const eventName of ["dragleave", "drop"]) {
+      dropzone.addEventListener(eventName, event => {
+        event.preventDefault();
+        dropzone.classList.remove("dragging");
+      });
+    }
+    dropzone.addEventListener("drop", event => selectImage(event.dataTransfer.files[0]));
+
+    renderButton.addEventListener("click", async () => {
+      if (!imageFile) return;
+      renderButton.disabled = true;
+      status.textContent = "Rendering your animation…";
+      status.className = "status";
+      download.classList.remove("visible");
+      try {
+        const response = await fetch("/api/render", {
+          method: "POST",
+          headers: { "Content-Type": imageFile.type },
+          body: imageFile
+        });
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error || "The image could not be rendered.");
+        }
+        const gif = await response.blob();
+        if (resultUrl) URL.revokeObjectURL(resultUrl);
+        resultUrl = URL.createObjectURL(gif);
+        result.src = resultUrl;
+        resultFrame.classList.add("has-result");
+        download.href = resultUrl;
+        download.classList.add("visible");
+        status.textContent = "Done — your animation is ready.";
+      } catch (error) {
+        status.textContent = error.message || "Rendering failed. Please try another image.";
+        status.className = "status error";
+      } finally {
+        renderButton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

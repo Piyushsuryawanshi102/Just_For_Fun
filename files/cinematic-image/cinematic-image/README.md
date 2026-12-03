@@ -14,6 +14,18 @@ python main.py --demo tree --export tree.mp4 --fps 30    # 3D ASCII Christmas tr
 
 Keys: `SPACE` pause · `R` restart · `S` screenshot · `ESC` quit
 
+## Web preview
+
+Deploy this project to Vercel to use the browser-based image uploader. The site
+accepts PNG/JPEG images up to 3 MB and returns a compact animated GIF preview.
+The upload is rendered temporarily by the Python function and is not stored.
+The original command-line interface remains available for full-resolution
+previews and video exports.
+
+Vercel uses `main.py` as the Python entrypoint. Its handler serves the page from
+`public/index.html` and handles the `POST /api/render` upload request. The
+command-line interface remains unchanged.
+
 ## How it works
 
 | Module | Responsibility |

@@ -17,26 +17,13 @@ import shutil
 import subprocess
 import sys
 import time
-from http.server import BaseHTTPRequestHandler
 
 import numpy as np
 
+from api.render import handler
 from config import Config
 from src.animation import Animation
 from src.camera import Camera
-
-
-class handler(BaseHTTPRequestHandler):
-    def do_GET(self):
-        body = (
-            "Cinematic Image is a command-line animation generator. "
-            "Run `python main.py --help` for usage."
-        ).encode("utf-8")
-        self.send_response(200)
-        self.send_header("Content-Type", "text/plain; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
 
 
 def hex_to_rgb(s):
