@@ -1,0 +1,6 @@
+numpy>=1.24
+Pillow>=10.0
+opencv-python>=4.8
+# Optional (only needed for legacy `--renderer voxel` or pygame backend):
+# pygame-ce>=2.5
+# moderngl>=5.10
